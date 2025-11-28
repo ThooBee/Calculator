@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pink & Brown Calculator — Remembers History</title>
+  <style>
+    :root{
+      --pink:#ffb6c1; /* light pink */
+      --pink-deep:#ff85a1; /* deeper */
+      --brown:#7a4b3a; /* warm brown */
+      --brown-dark:#5a3829;
+      --bg: #f8eaf0;
+      --glass: rgba(255,255,255,0.6);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#fff);color:var(--brown-dark)}
+    .page{
+      min-height:100%;display:flex;align-items:center;justify-content:center;padding:32px;
+    }
+
+    .card{
+      width:360px;max-width:92vw;border-radius:18px;padding:18px;background:linear-gradient(135deg,var(--pink-deep),var(--pink));
+      box-shadow:0 20px 40px rgba(122,75,58,0.15), inset 0 -6px 20px rgba(0,0,0,0.04);
+      border:2px solid rgba(122,75,58,0.12);
+    }
+
+    .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .title{font-weight:700;color:var(--brown-dark);letter-spacing:0.2px}
+    .sub{font-size:12px;color:rgba(90,56,41,0.9)}
+
+    .calc{
+      background:var(--glass);border-radius:12px;padding:12px;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.45)
+    }
+
+    .display{
+      height:66px;border-radius:10px;background:rgba(255,255,255,0.85);display:flex;flex-direction:column;justify-content:center;padding:8px 12px;margin-bottom:10px;color:var(--brown-dark)
+    }
+    .expression{font-size:14px;opacity:0.7;word-break:break-all}
+    .result{font-size:22px;font-weight:700;text-align:right}
+
+    .buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    button{height:52px;border-radius:10px;border:0;font-size:18px;font-weight:600;cursor:pointer}
+
+    .btn-num{background:linear-gradient(180deg,white,rgba(255,255,255,0.9));color:var(--brown-dark);box-shadow:0 6px 10px rgba(122,75,58,0.08)}
+    .btn-op{background:linear-gradient(180deg,var(--brown),var(--brown-dark));color:var(--pink);}
+    .btn-ac{background:transparent;border:1px solid rgba(122,75,58,0.14);color:var(--brown-dark);font-weight:700}
+    .btn-eq{grid-column:span 2;background:linear-gradient(180deg,var(--pink-deep),#ff5b84);color:white}
+
+    .history-wrap{margin-top:12px;background:rgba(255,255,255,0.9);border-radius:10px;padding:8px;border:1px solid rgba(122,75,58,0.06)}
+    .history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .history-list{max-height:160px;overflow:auto;padding-right:8px}
+    .hist-item{padding:8px;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,rgba(255,255,255,0.6),rgba(255,255,255,0.4));border:1px solid rgba(122,75,58,0.04);cursor:pointer}
+    .hist-expr{font-size:13px;color:var(--brown-dark);opacity:0.9}
+    .hist-res{font-weight:700;color:var(--brown-dark)}
+
+    .controls{display:flex;gap:6px}
+    .small-btn{font-size:12px;padding:6px 10px;border-radius:8px;background:transparent;border:1px solid rgba(122,75,58,0.12);color:var(--brown-dark);cursor:pointer}
+
+    @media (max-width:420px){.card{width:92vw;padding:12px}.display{height:72px}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card" role="application" aria-label="Calculator">
+      <div class="header">
+        <div>
+          <div class="title">Pink & Brown Calculator</div>
+          <div class="sub">Basic math — remembers previous calculations</div>
+        </div>
+        <div class="controls">
+          <button class="small-btn" id="copyResult">Copy</button>
+          <button class="small-btn" id="clearHistory">Clear</button>
+        </div>
+      </div>
+
+      <div class="calc">
+        <div class="display" id="display">
+          <div class="expression" id="expression">0</div>
+          <div class="result" id="result">0</div>
+        </div>
+
+        <div class="buttons" aria-hidden="false">
+          <button class="btn-ac" id="clear">AC</button>
+          <button class="btn-ac" id="back">⌫</button>
+          <button class="btn-ac" id="percent">%</button>
+          <button class="btn-op" data-op="/">÷</button>
+
+          <button class="btn-num">7</button>
+          <button class="btn-num">8</button>
+          <button class="btn-num">9</button>
+          <button class="btn-op" data-op="*">×</button>
+
+          <button class="btn-num">4</button>
+          <button class="btn-num">5</button>
+          <button class="btn-num">6</button>
+          <button class="btn-op" data-op="-">−</button>
+
+          <button class="btn-num">1</button>
+          <button class="btn-num">2</button>
+          <button class="btn-num">3</button>
+          <button class="btn-op" data-op="+">+</button>
+
+          <button class="btn-num">0</button>
+          <button class="btn-num">.</button>
+          <button class="btn-eq" id="equals">=</button>
+        </div>
+
+        <div class="history-wrap">
+          <div class="history-header">
+            <div style="font-weight:700">History</div>
+            <div style="font-size:12px;color:rgba(90,56,41,0.8)">Tap an entry to recall</div>
+          </div>
+          <div class="history-list" id="historyList" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Simple calculator script with history saved to localStorage
+    (function(){
+      const expressionEl = document.getElementById('expression');
+      const resultEl = document.getElementById('result');
+      const historyList = document.getElementById('historyList');
+      const clearBtn = document.getElementById('clear');
+      const backBtn = document.getElementById('back');
+      const percentBtn = document.getElementById('percent');
+      const equalsBtn = document.getElementById('equals');
+      const copyBtn = document.getElementById('copyResult');
+      const clearHistoryBtn = document.getElementById('clearHistory');
+
+      let expr = '';
+      let lastResult = null;
+
+      // load history from localStorage
+      const STORAGE_KEY = 'pb_calc_history_v1';
+      function loadHistory(){
+        try{
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        }catch(e){return []}
+      }
+      function saveHistory(arr){
+        try{localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));}catch(e){}
+      }
+
+      function renderHistory(){
+        const hist = loadHistory();
+        historyList.innerHTML = '';
+        if(hist.length === 0){
+          historyList.innerHTML = '<div style="opacity:0.7;font-size:13px;padding:8px">No previous calculations</div>';
+          return;
+        }
+        hist.slice().reverse().forEach((item, i)=>{
+          const div = document.createElement('div');
+          div.className = 'hist-item';
+          div.title = 'Click to recall';
+          const left = document.createElement('div');
+          left.className = 'hist-expr';
+          left.textContent = item.expression;
+          const right = document.createElement('div');
+          right.className = 'hist-res';
+          right.textContent = item.result;
+          div.appendChild(left);
+          div.appendChild(right);
+          div.addEventListener('click', ()=>{
+            expr = item.expression.toString();
+            updateDisplay();
+          });
+          historyList.appendChild(div);
+        });
+      }
+
+      function updateDisplay(){
+        expressionEl.textContent = expr || '0';
+        resultEl.textContent = (lastResult !== null) ? String(lastResult) : '0';
+      }
+
+      function pushToHistory(expression, result){
+        if(expression == null) return;
+        const hist = loadHistory();
+        hist.push({expression: String(expression), result: String(result), ts: Date.now()});
+        // limit history length
+        if(hist.length>200) hist.splice(0,hist.length-200);
+        saveHistory(hist);
+        renderHistory();
+      }
+
+      // safely evaluate expression using Function constructor but sanitize
+      function safeEval(s){
+        try{
+          // remove any characters except numbers, operators, parentheses, dot and spaces
+          if(!/^[0-9+\-*/(). %]+$/.test(s)) throw new Error('Invalid characters');
+          // replace unicode division/multiplication symbols
+          s = s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+          // handle percentage e.g. 50% -> (50/100)
+          s = s.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');
+          // protect against consecutive operators like ++ or -- at start etc. keep it simple
+          if(/[^0-9)\.\s]\s*[+\-*/]{2,}/.test(s)) throw new Error('Malformed expression');
+          const fn = new Function('return (' + s + ')');
+          const val = fn();
+          if(!isFinite(val)) throw new Error('Non-finite result');
+          return val;
+        }catch(e){
+          return {error: true, message: e.message};
+        }
+      }
+
+      // set up buttons
+      document.querySelectorAll('.btn-num').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          if(expr === '' && b.textContent === '.') expr = '0.';
+          else expr += b.textContent;
+          updateDisplay();
+        });
+      });
+      document.querySelectorAll('[data-op]').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          // avoid duplicate operators
+          if(expr === '' && lastResult != null){ expr = String(lastResult); }
+          if(expr === '') return;
+          const lastChar = expr.slice(-1);
+          if(/[+\-*/.\s]/.test(lastChar)){
+            expr = expr.slice(0,-1) + b.getAttribute('data-op');
+          }else{
+            expr += b.getAttribute('data-op');
+          }
+          updateDisplay();
+        });
+      });
+
+      clearBtn.addEventListener('click', ()=>{ expr = ''; lastResult = null; updateDisplay(); });
+      backBtn.addEventListener('click', ()=>{ expr = expr.slice(0,-1); updateDisplay(); });
+      percentBtn.addEventListener('click', ()=>{ expr += '%'; updateDisplay(); });
+
+      equalsBtn.addEventListener('click', ()=>{
+        if(!expr) return;
+        const out = safeEval(expr);
+        if(out && out.error){
+          resultEl.textContent = 'Error';
+          // keep expression
+          return;
+        }
+        lastResult = Number(out);
+        resultEl.textContent = String(lastResult);
+        pushToHistory(expr, lastResult);
+        expr = '';
+      });
+
+      copyBtn.addEventListener('click', ()=>{
+        const text = (lastResult !== null) ? String(lastResult) : expressionEl.textContent;
+        navigator.clipboard?.writeText(text).then(()=>{
+          copyBtn.textContent = 'Copied';
+          setTimeout(()=>copyBtn.textContent = 'Copy',900);
+        }).catch(()=>{
+          copyBtn.textContent = 'Copy';
+        });
+      });
+
+      clearHistoryBtn.addEventListener('click', ()=>{
+        if(confirm('Clear all saved calculations?')){
+          localStorage.removeItem(STORAGE_KEY);
+          renderHistory();
+        }
+      });
+
+      // keyboard support
+      window.addEventListener('keydown', (e)=>{
+        if(e.key >= '0' && e.key <= '9'){ expr += e.key; updateDisplay(); return; }
+        if(e.key === '.') { expr += '.'; updateDisplay(); return; }
+        if(e.key === 'Enter' || e.key === '='){ e.preventDefault(); equalsBtn.click(); return; }
+        if(e.key === 'Backspace'){ backBtn.click(); return; }
+        if(e.key === 'Escape'){ clearBtn.click(); return; }
+        if(['+','-','*','/','%','(',')'].includes(e.key)){ expr += e.key; updateDisplay(); return; }
+      });
+
+      // initial render
+      renderHistory();
+      updateDisplay();
+
+      // expose a quick API in console for debugging
+      window.pbCalc = {
+        getHistory: loadHistory,
+        clearHistory: ()=>{ localStorage.removeItem(STORAGE_KEY); renderHistory(); },
+      };
+    })();
+  </script>
+</body>
+</html>
